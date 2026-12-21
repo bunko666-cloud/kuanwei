@@ -78,10 +78,14 @@ jobs:
           /usr/lib/postgresql/19/bin/pg_config --version
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Install & init cargo-pgrx 0.19.5
+      - name: Install cargo-pgrx 0.19.5 & configure PGRX_HOME
         run: |
           cargo install --locked cargo-pgrx --version 0.19.5
-          cargo pgrx init --pg19 /usr/lib/postgresql/19/bin/pg_config
+          mkdir -p "$HOME/.pgrx"
+          cat > "$HOME/.pgrx/config.toml" <<'EOF'
+          [configs]
+          pg19 = "/usr/lib/postgresql/19/bin/pg_config"
+          EOF
       - name: Package kuanwei PG 19 extension
         working-directory: crates/kuanwei-pg
         run: |
