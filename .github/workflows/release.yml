@@ -1,0 +1,138 @@
+name: Release PG 19 Extension & CLI
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach binaries to (e.g. v0.1.0)'
+        required: false
+        default: 'v0.1.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-cli:
+    name: Build CLI (linux-x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve tag
+        id: meta
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          [ -z "$TAG" ] && TAG="v0.1.0"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build kuanwei CLI
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --release -p kuanwei-cli
+          ./target/release/kuanwei version
+          ldd ./target/release/kuanwei
+      - name: Package CLI tarball
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ARCHIVE="kuanwei-${TAG}-cli-linux-x86_64.tar.gz"
+          mkdir -p stage-cli release-dist
+          cp target/release/kuanwei stage-cli/kuanwei
+          chmod +x stage-cli/kuanwei
+          cp README.md LICENSE stage-cli/
+          tar -czf "release-dist/${ARCHIVE}" -C stage-cli kuanwei README.md LICENSE
+          (cd release-dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          ls -lh release-dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-cli
+          path: release-dist/*
+          retention-days: 7
+
+  build-pg19:
+    name: Build PG 19 Extension (linux-x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve tag
+        id: meta
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          [ -z "$TAG" ] && TAG="v0.1.0"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Install PostgreSQL 19 dev headers & clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release libclang-dev clang pkg-config
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-server-dev-19
+          /usr/lib/postgresql/19/bin/pg_config --version
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-pgrx 0.19.5
+        run: |
+          cargo install --locked cargo-pgrx --version 0.19.5
+      - name: Package kuanwei PG 19 extension
+        working-directory: crates/kuanwei-pg
+        run: |
+          cargo pgrx package --pg-config /usr/lib/postgresql/19/bin/pg_config
+          PKG="../../target/release/kuanwei-pg19"
+          ls -lh "$PKG/usr/lib/postgresql/19/lib/kuanwei.so"
+          ldd "$PKG/usr/lib/postgresql/19/lib/kuanwei.so"
+      - name: Package PG 19 tarball
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ARCHIVE="kuanwei-${TAG}-pg19-linux-x86_64.tar.gz"
+          PKG="target/release/kuanwei-pg19"
+          mkdir -p stage-pg19 release-dist
+          cp "$PKG/usr/lib/postgresql/19/lib/kuanwei.so" stage-pg19/
+          cp "$PKG/usr/share/postgresql/19/extension/kuanwei.control" stage-pg19/
+          cp "$PKG/usr/share/postgresql/19/extension/kuanwei--0.1.0.sql" stage-pg19/
+          cp README.md LICENSE stage-pg19/
+          tar -czf "release-dist/${ARCHIVE}" -C stage-pg19 kuanwei.so kuanwei.control kuanwei--0.1.0.sql README.md LICENSE
+          (cd release-dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          ls -lh release-dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-pg19
+          path: release-dist/*
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-cli, build-pg19]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve tag
+        id: meta
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          [ -z "$TAG" ] && TAG="v0.1.0"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Upload 4 release assets
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ls -la
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" kuanwei-*.tar.gz kuanwei-*.sha256 --clobber
+          else
+            gh release create "$TAG" kuanwei-*.tar.gz kuanwei-*.sha256               --title "kuanwei $TAG"               --generate-notes
+          fi

@@ -1,0 +1,6 @@
+comment = 'Broad-tailed Swallowtail (kuanwei) — Pure-Rust Multi-Level BOM Explosion, Standard Cost Rollup, Time-Phased MRP Netting & Manufacturing Variance for PostgreSQL 19'
+default_version = '@CARGO_VERSION@'
+module_pathname = '$libdir/kuanwei'
+relocatable = false
+superuser = true
+trusted = false

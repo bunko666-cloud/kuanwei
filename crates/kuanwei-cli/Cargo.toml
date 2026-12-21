@@ -1,0 +1,16 @@
+[package]
+name = "kuanwei-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Broad-tailed Swallowtail (kuanwei) — standalone CLI for multi-level BOM explosion, standard cost rollup, time-phased MRP netting, and manufacturing variance"
+
+[[bin]]
+name = "kuanwei"
+path = "src/main.rs"
+
+[dependencies]
+kuanwei-core = { path = "../kuanwei-core" }
+clap = { version = "4", features = ["derive"] }
+serde = "1"
+serde_json = "1"

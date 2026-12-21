@@ -1,0 +1,27 @@
+[package]
+name = "kuanwei"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Broad-tailed Swallowtail (kuanwei) — PostgreSQL 19 pure-Rust multi-level BOM, standard cost rollup, MRP netting, and manufacturing variance extension"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "pgrx_embed_kuanwei"
+path = "./src/bin/pgrx_embed.rs"
+
+[features]
+default = ["pg19"]
+pg19 = ["pgrx/pg19", "pgrx-tests/pg19"]
+pg_test = []
+
+[dependencies]
+kuanwei-core = { path = "../kuanwei-core" }
+pgrx = "=0.19.5"
+serde = "1"
+serde_json = "1"
+
+[dev-dependencies]
+pgrx-tests = "=0.19.5"

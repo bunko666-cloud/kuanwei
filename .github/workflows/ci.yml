@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+
+jobs:
+  test-core-and-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test kuanwei-core and kuanwei-cli
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo test -p kuanwei-core -p kuanwei-cli
+      - name: Build release CLI and smoke test
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo build --release -p kuanwei-cli
+          ./target/release/kuanwei version
+          ./target/release/kuanwei llc --bom '[{"parent":"EV-PACK","child":"MOD-CELL","qty":4},{"parent":"MOD-CELL","child":"CELL-LFP","qty":12}]'
+          ./target/release/kuanwei rollup --bom '[{"parent":"EV-PACK","child":"MOD-CELL","qty":4},{"parent":"MOD-CELL","child":"CELL-LFP","qty":12,"scrap_rate":0.02}]' --costs '[{"item":"CELL-LFP","material":100}]' --as-of 2026-06-01
