@@ -101,9 +101,10 @@ jobs:
           mkdir -p stage-pg19 release-dist
           cp "$PKG/usr/lib/postgresql/19/lib/kuanwei.so" stage-pg19/
           cp "$PKG/usr/share/postgresql/19/extension/kuanwei.control" stage-pg19/
-          cp "$PKG/usr/share/postgresql/19/extension/kuanwei--0.1.0.sql" stage-pg19/
+          cp "$PKG/usr/share/postgresql/19/extension/kuanwei--0.2.0.sql" stage-pg19/
+          cp "$PKG/usr/share/postgresql/19/extension/kuanwei--0.1.0--0.2.0.sql" stage-pg19/
           cp README.md LICENSE stage-pg19/
-          tar -czf "release-dist/${ARCHIVE}" -C stage-pg19 kuanwei.so kuanwei.control kuanwei--0.1.0.sql README.md LICENSE
+          tar -czf "release-dist/${ARCHIVE}" -C stage-pg19 kuanwei.so kuanwei.control kuanwei--0.2.0.sql kuanwei--0.1.0--0.2.0.sql README.md LICENSE
           (cd release-dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
           ls -lh release-dist/
       - uses: actions/upload-artifact@v4

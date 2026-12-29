@@ -3,6 +3,7 @@ use crate::fixed::Fixed;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BomEdge {
     pub parent: String,
     pub child: String,
@@ -30,6 +31,7 @@ pub enum ScrapMode {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExplodeOpts {
     #[serde(default)]
     pub scrap_mode: ScrapMode,
@@ -54,6 +56,7 @@ impl Default for ExplodeOpts {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ItemCost {
     pub item: String,
     #[serde(default)]
@@ -73,6 +76,7 @@ pub struct ItemCost {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RoutingOp {
     pub item: String,
     pub work_center: String,
@@ -89,6 +93,7 @@ pub struct RoutingOp {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CostShock {
     /// "item" | "commodity" | "currency"
     pub target_type: String,
@@ -107,6 +112,7 @@ fn default_bucket_material() -> String {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MrpDemand {
     pub item: String,
     pub period: String,
@@ -114,12 +120,14 @@ pub struct MrpDemand {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ScheduledReceipt {
     pub period: String,
     pub qty: Fixed,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct InventoryItem {
     pub item: String,
     #[serde(default)]
@@ -131,6 +139,7 @@ pub struct InventoryItem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LeadTimeItem {
     pub item: String,
     #[serde(default)]
@@ -144,6 +153,7 @@ fn default_order_type() -> String {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LotRule {
     pub item: String,
     /// "L4L" | "FOQ" | "MOQ"
@@ -162,6 +172,7 @@ fn default_lot_policy() -> String {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MrpOpts {
     pub periods: Vec<String>,
     #[serde(default)]
@@ -171,6 +182,7 @@ pub struct MrpOpts {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlannedOrder {
     pub item: String,
     pub order_type: String,
@@ -181,6 +193,7 @@ pub struct PlannedOrder {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct WorkCenterCalendar {
     pub work_center: String,
     pub period: String,
@@ -188,6 +201,7 @@ pub struct WorkCenterCalendar {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ActualConsumption {
     pub item: String,
     pub actual_qty: Fixed,
@@ -207,6 +221,7 @@ pub struct ActualConsumption {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ActualOutput {
     pub root: String,
     pub good_qty: Fixed,
@@ -219,6 +234,7 @@ pub struct ActualOutput {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AlternateItem {
     pub primary: String,
     pub substitute: String,

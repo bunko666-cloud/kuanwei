@@ -2,7 +2,7 @@
   <img src="docs/logo-kuanwei.png" alt="kuanwei Logo" width="180" />
 </p>
 
-<h1 align="center">寬尾鳳蝶（<code>kuanwei</code>）v0.1.0</h1>
+<h1 align="center">寬尾鳳蝶（<code>kuanwei</code>）v0.2.0</h1>
 
 <p align="center">
   <strong>台灣野生動物 PostgreSQL 19 擴充套件家族第 23 號成員</strong><br />
@@ -25,7 +25,7 @@
 
 | # | 函式簽章 | 核心用途 |
 |---|---|---|
-| 1 | <code>kw_version() → text</code> | 回傳擴充版本（<code>0.1.0</code>） |
+| 1 | <code>kw_version() → text</code> | 回傳擴充版本（<code>0.2.0</code>） |
 | 2 | <code>kw_validate_bom(bom jsonb) → jsonb</code> | DFS 循環偵測（回傳完整環路）、重複邊、負數量與無效日期／損耗檢查 |
 | 3 | <code>kw_low_level_codes(bom jsonb) → jsonb</code> | Kahn 拓撲排序計算 MRP 必備低階碼（<code>0</code> 為成品，<code>max(parent + 1)</code>） |
 | 4 | <code>kw_explode(bom, root, qty, as_of, opts) → jsonb</code> | 縮排式多階 BOM 展算，支援生效／失效日、<code>additive</code> / <code>yield</code> 損耗與虛擬件穿透 |
@@ -77,6 +77,16 @@ SELECT kw_cost_rollup(
   '{}'::jsonb
 )->'items'->'EV-PACK';
 ```
+
+## 0.2.0：JSON 的未知鍵會報錯
+
+0.1.0 會默默忽略 JSON 裡不認得的鍵。例如前置期寫成 `lead_time`（正確是 `lead_time_periods`）時不會報錯，前置期變成 0，MRP 結果就算錯了。0.2.0 起，所有 JSON 參數（含 `opts`）裡的物件只要出現不認得的鍵，就以 SQLSTATE `22023` 報錯，訊息會指出鍵名和可用的鍵：
+
+```text
+ERROR:  kw_mrp_net: invalid lead_times JSON: unknown field `lead_time`, expected one of `item`, `lead_time_periods`, `order_type`
+```
+
+升級：`ALTER EXTENSION kuanwei UPDATE TO '0.2.0';`（沒有 SQL 物件變更，只換共用函式庫）。升級前請確認既有呼叫沒有多餘或拼錯的鍵；要把其他函式的輸出當輸入時，只保留輸入需要的鍵。CLI 讀取 JSON 時也採用相同規則。
 
 ## 獨立 CLI 使用範例
 

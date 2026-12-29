@@ -1,4 +1,4 @@
--- kuanwei v0.1.0 comprehensive PostgreSQL 19.0 live verification suite
+-- kuanwei v0.2.0 comprehensive PostgreSQL 19.0 live verification suite
 \set ON_ERROR_STOP on
 
 SELECT kw_version() AS version;
@@ -185,4 +185,29 @@ BEGIN
   IF v_res->'top_cost_drivers'->0->>'item' <> 'CELL-LFP' THEN RAISE EXCEPTION 'bom_explain top driver mismatch'; END IF;
 
   RAISE NOTICE 'PASS [3] All 14 kw_* functions passed end-to-end live PG 19.0 regression';
+END $$;
+
+-- 0.2.0: JSON 輸入的未知鍵要報錯（SQLSTATE 22023），訊息指出鍵名
+DO $$
+DECLARE msg text;
+BEGIN
+  BEGIN
+    PERFORM kw_mrp_net(
+      '[{"parent":"EV-PACK","child":"MOD-CELL","qty":4}]'::jsonb,
+      '[{"item":"EV-PACK","period":"2026-W52","qty":200}]'::jsonb,
+      '[{"item":"EV-PACK","on_hand":40}]'::jsonb,
+      '[{"item":"EV-PACK","lead_time":1}]'::jsonb,
+      '[{"item":"EV-PACK","policy":"L4L"}]'::jsonb,
+      '{"periods":["2026-W51","2026-W52"]}'::jsonb);
+    RAISE EXCEPTION 'unknown key lead_time was accepted';
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT;
+    IF position('lead_time' IN msg) = 0 THEN RAISE EXCEPTION 'message does not name the key: %', msg; END IF;
+  END;
+  BEGIN
+    PERFORM kw_explode('[{"parent":"A","child":"B","qty":1}]'::jsonb, 'A', 1, DATE '2026-12-01', '{"max_depht":3}'::jsonb);
+    RAISE EXCEPTION 'unknown opts key max_depht was accepted';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  RAISE NOTICE 'PASS [4] unknown JSON keys are rejected with SQLSTATE 22023';
 END $$;
